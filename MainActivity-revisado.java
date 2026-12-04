@@ -20,6 +20,7 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * Família Servita 2.9.36 (versionCode 317)
@@ -34,6 +35,8 @@ public class MainActivity extends Activity {
     private static final String APP_PATH = "/hoje-familia-servita/";
     private static final String HOME = "https://" + HOST + APP_PATH;
     private static final String OFFLINE = HOME + "somos-servos.html";
+    private static final String LITURGIA_OSM_PACKAGE = "com.liturgia_osm.app";
+    private static final Pattern CELEBRATION_PATH = Pattern.compile("/(?:0|[1-9][0-9]{0,8})");
 
     private static final String[] FILE_EXTENSIONS = {
             ".pdf", ".ics", ".zip", ".docx", ".doc", ".xlsx", ".csv"
@@ -61,6 +64,7 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
+        s.setUserAgentString(s.getUserAgentString() + " FamiliaServitaAndroid/celebracao-osm");
 
         webView.setWebViewClient(new WebViewClient() {
             // A mesma URL HTTPS serve o asset local online e offline.
@@ -99,6 +103,11 @@ public class MainActivity extends Activity {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme();
                 String path = uri.getPath();
+
+                if ("liturgia-osm".equals(scheme)) {
+                    if (request.isForMainFrame() && request.hasGesture()) openLiturgiaOsm(uri);
+                    return true;
+                }
 
                 boolean inApp = "https".equals(scheme)
                         && HOST.equals(uri.getHost())
@@ -195,6 +204,21 @@ public class MainActivity extends Activity {
             startActivity(new Intent(Intent.ACTION_VIEW, uri));
         } catch (ActivityNotFoundException | SecurityException e) {
             Toast.makeText(this, "Nenhum aplicativo disponível para abrir este link.",
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void openLiturgiaOsm(Uri uri) {
+        String path = uri.getEncodedPath();
+        if (!"celebracao".equals(uri.getEncodedAuthority()) || path == null
+                || !CELEBRATION_PATH.matcher(path).matches()
+                || uri.getEncodedQuery() != null || uri.getEncodedFragment() != null) return;
+        String destination = LITURGIA_OSM_PACKAGE;
+        if (getPackageName().endsWith(".teste")) destination += ".teste";
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, uri).setPackage(destination));
+        } catch (ActivityNotFoundException | SecurityException error) {
+            Toast.makeText(this, "Instale ou atualize a Liturgia OSM para abrir esta celebração.",
                     Toast.LENGTH_LONG).show();
         }
     }
