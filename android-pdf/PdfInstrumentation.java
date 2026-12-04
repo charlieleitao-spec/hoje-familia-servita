@@ -159,9 +159,11 @@ public final class PdfInstrumentation extends Instrumentation {
             java.lang.reflect.Field field=MainActivity.class.getDeclaredField("webView");
             field.setAccessible(true);
             WebView web=(WebView)field.get(main);
-            // This is the first MainActivity in a fresh debug installation without a network.
-            // Its onCreate loads HOME once; avoid a second request racing the fallback.
-            waitForWeb(web,"!!document.getElementById('offline-title')");
+            // The packaged daily screen and calendar must be usable on a fresh offline launch.
+            waitForWeb(web,"typeof records !== 'undefined' && Object.keys(records).length === 32");
+            runOnMainSync(() -> web.evaluateJavascript(
+                "const datePicker = document.getElementById('picker'); datePicker.value = '2026-09-15'; datePicker.dispatchEvent(new Event('change'));",null));
+            waitForWeb(web,"!document.getElementById('liturgiaOsmLink').hidden && document.getElementById('liturgiaOsmLink').getAttribute('href') === 'liturgia-osm://celebracao/23'");
             runOnMainSync(() -> web.evaluateJavascript("document.querySelector('a[href$=\"biblioteca-servita.html\"]').click()",null));
             waitForWeb(web,"document.querySelectorAll('#documents article').length===5");
             int[] pages={43,25,131};

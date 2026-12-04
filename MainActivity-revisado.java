@@ -8,6 +8,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Message;
 import android.view.View;
+import android.webkit.ServiceWorkerClient;
+import android.webkit.ServiceWorkerController;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -20,6 +22,7 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * Família Servita 2.9.36 (versionCode 317)
@@ -34,6 +37,8 @@ public class MainActivity extends Activity {
     private static final String APP_PATH = "/hoje-familia-servita/";
     private static final String HOME = "https://" + HOST + APP_PATH;
     private static final String OFFLINE = HOME + "somos-servos.html";
+    private static final String LITURGIA_OSM_PACKAGE = "com.liturgia_osm.app";
+    private static final Pattern CELEBRATION_PATH = Pattern.compile("/(?:0|[1-9][0-9]{0,8})");
 
     private static final String[] FILE_EXTENSIONS = {
             ".pdf", ".ics", ".zip", ".docx", ".doc", ".xlsx", ".csv"
@@ -61,12 +66,21 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
+        s.setUserAgentString(s.getUserAgentString() + " FamiliaServitaAndroid/celebracao-osm");
 
+        ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebResourceRequest request) {
+                return dailyAsset(request.getUrl());
+            }
+        });
         webView.setWebViewClient(new WebViewClient() {
             // A mesma URL HTTPS serve o asset local online e offline.
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
+                WebResourceResponse packaged = dailyAsset(uri);
+                if (packaged != null) return packaged;
                 if ("https".equalsIgnoreCase(uri.getScheme()) && HOST.equalsIgnoreCase(uri.getHost())
                         && (APP_PATH + "somos-servos.html").equals(uri.getPath())) {
                     try {
@@ -99,6 +113,11 @@ public class MainActivity extends Activity {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme();
                 String path = uri.getPath();
+
+                if ("liturgia-osm".equals(scheme)) {
+                    if (request.isForMainFrame() && request.hasGesture()) openLiturgiaOsm(uri);
+                    return true;
+                }
 
                 boolean inApp = "https".equals(scheme)
                         && HOST.equals(uri.getHost())
@@ -159,6 +178,30 @@ public class MainActivity extends Activity {
         }
     }
 
+    private WebResourceResponse dailyAsset(Uri uri) {
+        if (!"https".equals(uri.getScheme()) || !HOST.equals(uri.getHost())) return null;
+        String path = uri.getPath();
+        String asset;
+        String mime;
+        if (APP_PATH.equals(path) || (APP_PATH + "index.html").equals(path)) {
+            asset = "index.html";
+            mime = "text/html";
+        } else if ((APP_PATH + "dados-locais/servita.json").equals(path)) {
+            asset = "servita.json";
+            mime = "application/json";
+        } else if ((APP_PATH + "dados-locais/aniversarios-provincia.json").equals(path)) {
+            asset = "data/aniversarios-provincia.json";
+            mime = "application/json";
+        } else {
+            return null;
+        }
+        try {
+            return new WebResourceResponse(mime, "UTF-8", getAssets().open("public/" + asset));
+        } catch (IOException error) {
+            return null;
+        }
+    }
+
     private static boolean isFileLink(String path) {
         String p = path.toLowerCase(Locale.ROOT);
         for (String ext : FILE_EXTENSIONS) {
@@ -195,6 +238,19 @@ public class MainActivity extends Activity {
             startActivity(new Intent(Intent.ACTION_VIEW, uri));
         } catch (ActivityNotFoundException | SecurityException e) {
             Toast.makeText(this, "Nenhum aplicativo disponível para abrir este link.",
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void openLiturgiaOsm(Uri uri) {
+        String path = uri.getEncodedPath();
+        if (!"celebracao".equals(uri.getEncodedAuthority()) || path == null
+                || !CELEBRATION_PATH.matcher(path).matches()
+                || uri.getEncodedQuery() != null || uri.getEncodedFragment() != null) return;
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, uri).setPackage(LITURGIA_OSM_PACKAGE));
+        } catch (ActivityNotFoundException | SecurityException error) {
+            Toast.makeText(this, "Instale ou atualize a Liturgia OSM para abrir esta celebração.",
                     Toast.LENGTH_LONG).show();
         }
     }

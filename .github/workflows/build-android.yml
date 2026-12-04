@@ -35,7 +35,7 @@ on:
       - "favicon-64.png"
       - ".github/workflows/build-android.yml"
   push:
-    branches: [main, feat/somos-servos-gas-offline-20261022, feat/pdf-reader-offline]
+    branches: [main, feat/somos-servos-gas-offline-20261022, feat/pdf-reader-offline, feature/abrir-celebracao-liturgia-osm]
     paths:
       - "biblioteca-servita.html"
       - "data/biblioteca-servita-catalogo.json"
@@ -68,8 +68,8 @@ on:
       - ".github/workflows/build-android.yml"
 
 env:
-  APP_VERSION: "2.9.37"
-  APP_VERSION_CODE: "318"
+  APP_VERSION: "2.9.38"
+  APP_VERSION_CODE: "319"
 
 permissions:
   contents: write
