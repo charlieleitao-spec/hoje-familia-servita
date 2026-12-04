@@ -213,10 +213,8 @@ public class MainActivity extends Activity {
         if (!"celebracao".equals(uri.getEncodedAuthority()) || path == null
                 || !CELEBRATION_PATH.matcher(path).matches()
                 || uri.getEncodedQuery() != null || uri.getEncodedFragment() != null) return;
-        String destination = LITURGIA_OSM_PACKAGE;
-        if (getPackageName().endsWith(".teste")) destination += ".teste";
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW, uri).setPackage(destination));
+            startActivity(new Intent(Intent.ACTION_VIEW, uri).setPackage(LITURGIA_OSM_PACKAGE));
         } catch (ActivityNotFoundException | SecurityException error) {
             Toast.makeText(this, "Instale ou atualize a Liturgia OSM para abrir esta celebração.",
                     Toast.LENGTH_LONG).show();
