@@ -8,6 +8,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Message;
 import android.view.View;
+import android.webkit.ServiceWorkerClient;
+import android.webkit.ServiceWorkerController;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -66,11 +68,19 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setUserAgentString(s.getUserAgentString() + " FamiliaServitaAndroid/celebracao-osm");
 
+        ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebResourceRequest request) {
+                return dailyAsset(request.getUrl());
+            }
+        });
         webView.setWebViewClient(new WebViewClient() {
             // A mesma URL HTTPS serve o asset local online e offline.
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
+                WebResourceResponse packaged = dailyAsset(uri);
+                if (packaged != null) return packaged;
                 if ("https".equalsIgnoreCase(uri.getScheme()) && HOST.equalsIgnoreCase(uri.getHost())
                         && (APP_PATH + "somos-servos.html").equals(uri.getPath())) {
                     try {
@@ -165,6 +175,30 @@ public class MainActivity extends Activity {
             webView.loadUrl(HOME);
         } else if (webView.restoreState(savedInstanceState) == null) {
             webView.loadUrl(HOME);
+        }
+    }
+
+    private WebResourceResponse dailyAsset(Uri uri) {
+        if (!"https".equals(uri.getScheme()) || !HOST.equals(uri.getHost())) return null;
+        String path = uri.getPath();
+        String asset;
+        String mime;
+        if (APP_PATH.equals(path) || (APP_PATH + "index.html").equals(path)) {
+            asset = "index.html";
+            mime = "text/html";
+        } else if ((APP_PATH + "dados-locais/servita.json").equals(path)) {
+            asset = "servita.json";
+            mime = "application/json";
+        } else if ((APP_PATH + "dados-locais/aniversarios-provincia.json").equals(path)) {
+            asset = "data/aniversarios-provincia.json";
+            mime = "application/json";
+        } else {
+            return null;
+        }
+        try {
+            return new WebResourceResponse(mime, "UTF-8", getAssets().open("public/" + asset));
+        } catch (IOException error) {
+            return null;
         }
     }
 

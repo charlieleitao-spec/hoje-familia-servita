@@ -4,13 +4,14 @@ const root=require('node:path').join(__dirname,'../');
 const html=fs.readFileSync(root+'index.html','utf8');const records=JSON.parse(fs.readFileSync(root+'servita.json','utf8'));
 const provincialCalendar=JSON.parse(fs.readFileSync(root+'data/aniversarios-provincia.json','utf8'));
 const errors=[];
-async function open({saved=null,url='https://charlieleitao-spec.github.io/hoje-familia-servita/',failure=false,storageDenied=false,datesRaw=null,androidLink=false}={}){
+async function open({saved=null,url='https://charlieleitao-spec.github.io/hoje-familia-servita/',failure=false,storageDenied=false,datesRaw=null,androidLink=false,offline=false}={}){
  const vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));
  const dom=new JSDOM(html,{url,runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){
  w.matchMedia=()=>({matches:true});w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};
  if(androidLink)Object.defineProperty(w.navigator,'userAgent',{value:'FamiliaServitaAndroid/celebracao-osm'});
+ if(offline)Object.defineProperty(w.navigator,'onLine',{value:false});
  w.fetch=async path=>{
-  if(failure)throw Error('rede');
+  if((failure||offline)&&!path.startsWith('./dados-locais/'))throw Error('rede');
   return {ok:true,json:async()=>path.endsWith('/aniversarios-provincia.json')?provincialCalendar:records};
  };
  if(datesRaw!==null)w.localStorage.setItem('familia-servita-datas-pessoais-v1',datesRaw);
@@ -38,7 +39,7 @@ async function open({saved=null,url='https://charlieleitao-spec.github.io/hoje-f
  dom.window.close();dom=await open({saved:{date:'2026-08-23',hour:'missing'}});w=dom.window;d=w.document;d.querySelector('#resumeBtn').click();assert.ok(d.querySelector('#hours button.active'));d.querySelector('#dismissResume').click();assert.equal(w.localStorage.getItem('familia-servita-ultima-leitura-v1'),null);dom.window.close();
  dom=await open({failure:true});d=dom.window.document;assert.equal(d.querySelector('#memoryLabel').textContent,'Memória servita');assert.match(d.querySelector('#bio').textContent,/carregar/);assert.equal(d.querySelector('#shareDay').disabled,true);dom.window.close();
  dom=await open({storageDenied:true});d=dom.window.document;d.querySelector('#next').click();assert.equal(d.querySelector('#resumeCard').hidden,true);dom.window.close();
- dom=await open({url:'https://charlieleitao-spec.github.io/hoje-familia-servita/?data=2026-01-12',androidLink:true});w=dom.window;d=w.document;
+ dom=await open({url:'https://charlieleitao-spec.github.io/hoje-familia-servita/?data=2026-01-12',androidLink:true,offline:true});w=dom.window;d=w.document;
  const osmLink=d.querySelector('#liturgiaOsmLink'), datePicker=d.querySelector('#picker');
  assert.equal(osmLink.hidden,false);
  assert.equal(osmLink.href,'liturgia-osm://celebracao/0');

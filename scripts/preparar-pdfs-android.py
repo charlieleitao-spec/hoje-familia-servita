@@ -51,7 +51,8 @@ def preparar(root: Path) -> None:
         if not sheet.read_bytes().startswith(b'%PDF'):
             raise ValueError(f'Folha inválida: {sheet.name}')
         shutil.copyfile(sheet, target / sheet.name)
-    for asset in ['biblioteca-servita.html', 'data/biblioteca-servita-catalogo.json']:
+    for asset in ['biblioteca-servita.html', 'data/biblioteca-servita-catalogo.json',
+                  'index.html', 'servita.json', 'data/aniversarios-provincia.json']:
         destination = main / 'assets/public' / asset
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(root / asset, destination)
