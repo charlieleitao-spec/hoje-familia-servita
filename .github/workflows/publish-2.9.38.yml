@@ -1,0 +1,65 @@
+name: Publicar Família Servita 2.9.38
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-2.9.38.yml']
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: publicacao-familia-servita-2.9.38
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SIGNED_RUN: '47419218112'
+      SIGNED_COMMIT: 6d1db8efc88af9f6050c814a95a9760e505c6399
+      APK_SHA256: aae86b20620a5ceeaf414d3e06887a26ed5db5983d785cea4e5f34ddb5f745b5
+    steps:
+      - name: Conferir a publicação da Liturgia OSM
+        run: |
+          gh release view v4.9.143 --repo charlieleitao-spec/liturgia-osm --json isDraft,isPrerelease,assets \
+            --jq 'select(.isDraft == false and .isPrerelease == false) | .assets[].name' | grep -Fx Liturgia-OSM-4.9.143.apk
+
+      - name: Recuperar e conferir o APK assinado
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SIGNED_RUN" \
+            --jq '.status, .conclusion, .head_branch, .head_sha, .path, .head_repository.full_name' > run.txt
+          printf '%s\n' completed success feature/abrir-celebracao-liturgia-osm "$SIGNED_COMMIT" \
+            .github/workflows/build-android.yml "$GITHUB_REPOSITORY" | diff - run.txt
+          gh run download "$SIGNED_RUN" --repo "$GITHUB_REPOSITORY" \
+            --name Familia-Servita-2.9.38-release --dir pacote
+          cd pacote
+          printf '%s  %s\n' "$APK_SHA256" Familia-Servita-2.9.38.apk | sha256sum --check
+          sha256sum Familia-Servita-2.9.38.apk > SHA256SUMS.txt
+
+      - name: Publicar a versão estável
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --tags "https://github.com/$GITHUB_REPOSITORY.git" refs/tags/android-v2.9.38 >/dev/null; then
+            echo "::error::A tag android-v2.9.38 já existe."
+            exit 1
+          fi
+          gh release create android-v2.9.38 pacote/Familia-Servita-2.9.38.apk pacote/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$SIGNED_COMMIT" --title 'Família Servita 2.9.38' --latest --notes-file - <<'NOTAS'
+          O botão **Abrir no Liturgia OSM** abre a ficha da celebração escolhida na **Liturgia OSM 4.9.143** ou posterior. A consulta das fichas disponíveis funciona offline.
+
+          O APK foi assinado com a chave permanente e pode ser instalado como atualização da 2.9.37.
+          NOTAS
+
+      - name: Conferir o download público
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 \
+            --output /tmp/Familia-Servita-2.9.38.apk \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/android-v2.9.38/Familia-Servita-2.9.38.apk"
+          cmp pacote/Familia-Servita-2.9.38.apk /tmp/Familia-Servita-2.9.38.apk
