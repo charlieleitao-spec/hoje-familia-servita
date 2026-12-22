@@ -204,7 +204,8 @@ public final class PdfInstrumentation extends Instrumentation {
                     "document.querySelector('a[href*=causas-beatos]').click()", null));
             waitForWeb(web, "location.pathname.endsWith('causas-beatos.html') "
                     + "&& document.querySelectorAll('details.person').length === 20");
-            runOnMainSync(web::goBack);
+            runOnMainSync(() -> web.evaluateJavascript(
+                    "document.querySelector('footer a[href$=\"index.html\"]').click()", null));
             waitForWeb(web, "Boolean(document.querySelector('a[href*=missas-proprias]'))");
             runOnMainSync(() -> web.evaluateJavascript(
                     "document.querySelector('a[href*=missas-proprias]').click()", null));
