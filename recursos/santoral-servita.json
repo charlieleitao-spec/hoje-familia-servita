@@ -3,7 +3,7 @@
   "titulo": "Santoral da Família Servita",
   "fonte": "Liturgia OSM",
   "fonte_url": "https://github.com/charlieleitao-spec/liturgia-osm/blob/main/www/data/santoral.json",
-  "fonte_sha256": "236517e3ee81cc8194f446b700cefaed54eb10b9967a3e9d9056edbe407544a6",
+  "fonte_sha256": "49e925b8eb5727775dc5326f34b50967e69d430f284544be482538cf71a3e324",
   "nota": "Datas de referência. Observar o calendário oficial e suas precedências.",
   "celebracoes": [
     {
