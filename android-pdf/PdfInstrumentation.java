@@ -97,6 +97,7 @@ public final class PdfInstrumentation extends Instrumentation {
                 root.findViewWithTag("pdf-close").performClick();
             });
             verifyOfflineLibraryLinks(context);
+            verifyOfflineLiturgicalResources(context);
             Activity library = startActivitySync(new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             java.lang.reflect.Field field = MainActivity.class.getDeclaredField("webView");
             field.setAccessible(true);
@@ -127,7 +128,7 @@ public final class PdfInstrumentation extends Instrumentation {
             }
             verifyRotation(context);
             result.putString("validation", "PASS");
-            result.putString("stream", "PASS: " + files + " PDFs; " + pages + " pages; original print bytes; zoom; Android printing; cancel and return.\nPASS: PDF rotation retains page 44 and zoom 125% in landscape and portrait.\nPASS: Fresh offline fallback opens Library links at pages 43, 25 and 131.\n");
+            result.putString("stream", "PASS: " + files + " PDFs; " + pages + " pages; original print bytes; zoom; Android printing; cancel and return.\nPASS: PDF rotation retains page 44 and zoom 125% in landscape and portrait.\nPASS: Fresh offline fallback opens Library links at pages 43, 25 and 131.\nPASS: Offline causes and proper Masses; online-only downloads marked.\n");
             finish(Activity.RESULT_OK, result);
         } catch (Throwable error) {
             result.putString("validation", "FAIL");
@@ -188,6 +189,33 @@ public final class PdfInstrumentation extends Instrumentation {
             }
         } finally {runOnMainSync(main::finish);}
     }
+    private void verifyOfflineLiturgicalResources(Context context) throws Exception {
+        Activity main = startActivitySync(new Intent(context, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        try {
+            java.lang.reflect.Field field = MainActivity.class.getDeclaredField("webView");
+            field.setAccessible(true);
+            WebView web = (WebView) field.get(main);
+            waitForWeb(web, "typeof records !== 'undefined' && Object.keys(records).length === 32");
+            waitForWeb(web, "['./servitas.ics', './recursos/folha-servita-pacote.zip'].every(path => "
+                    + "[...document.querySelectorAll('a')].some(link => link.getAttribute('href') === path "
+                    + "&& link.textContent.includes('requer internet')))");
+            runOnMainSync(() -> web.evaluateJavascript(
+                    "document.querySelector('a[href*=causas-beatos]').click()", null));
+            waitForWeb(web, "location.pathname.endsWith('causas-beatos.html') "
+                    + "&& document.querySelectorAll('details.person').length === 20");
+            runOnMainSync(web::goBack);
+            waitForWeb(web, "Boolean(document.querySelector('a[href*=missas-proprias]'))");
+            runOnMainSync(() -> web.evaluateJavascript(
+                    "document.querySelector('a[href*=missas-proprias]').click()", null));
+            waitForWeb(web, "location.pathname.endsWith('missas-proprias.html') "
+                    + "&& document.querySelectorAll('article.mass a.open').length === 32 "
+                    + "&& canonicalByDate.size === 32");
+        } finally {
+            runOnMainSync(main::finish);
+        }
+    }
+
     private void assertReaderState(Activity activity) {
         runOnMainSync(() -> {
             View root=activity.getWindow().getDecorView();

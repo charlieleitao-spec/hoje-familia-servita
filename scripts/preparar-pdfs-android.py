@@ -52,7 +52,8 @@ def preparar(root: Path) -> None:
             raise ValueError(f'Folha inválida: {sheet.name}')
         shutil.copyfile(sheet, target / sheet.name)
     for asset in ['biblioteca-servita.html', 'data/biblioteca-servita-catalogo.json',
-                  'index.html', 'servita.json', 'data/aniversarios-provincia.json']:
+                  'index.html', 'causas-beatos.html', 'missas-proprias.html',
+                  'servita.json', 'santoral.json', 'data/aniversarios-provincia.json']:
         destination = main / 'assets/public' / asset
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(root / asset, destination)

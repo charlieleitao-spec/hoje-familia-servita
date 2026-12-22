@@ -151,7 +151,19 @@ function render(items){
  ).join('')||'<div class="empty-results">Nenhuma ficha encontrada para essa busca.</div>';
 }
 search.addEventListener('input',()=>render(allItems));
-fetch(SOURCE,{cache:'no-store'}).catch(()=>fetch('./santoral.json')).then(r=>{if(!r.ok)return fetch('./santoral.json').then(local=>{if(!local.ok)throw new Error('santoral.json indisponível');return local.json()});return r.json()}).then(items=>{
+const localSantoral='./santoral.json?v=2.9.39';
+async function loadSantoral(){
+ if(!navigator.userAgent.includes('FamiliaServitaAndroid')&&navigator.onLine){
+  try{
+   const remote=await fetch(SOURCE,{cache:'no-store'});
+   if(remote.ok)return await remote.json();
+  }catch(e){}
+ }
+ const local=await fetch(localSantoral);
+ if(!local.ok)throw new Error('Santoral indisponível');
+ return local.json();
+}
+loadSantoral().then(items=>{
  allItems=items;render(allItems);
  try{localStorage.setItem('familiaServitaSantoralCache',JSON.stringify(items))}catch(e){}
 }).catch(()=>{

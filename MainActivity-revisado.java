@@ -25,7 +25,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * Família Servita 2.9.36 (versionCode 317)
+ * Família Servita
  *
  * PDFs litúrgicos e folhas do ano abrem no leitor Android local, com
  * ampliação, navegação e impressão. ZIP, ICS e demais links continuam
@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
         ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebResourceRequest request) {
-                return dailyAsset(request.getUrl());
+                return bundledAsset(request.getUrl());
             }
         });
         webView.setWebViewClient(new WebViewClient() {
@@ -79,7 +79,7 @@ public class MainActivity extends Activity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                WebResourceResponse packaged = dailyAsset(uri);
+                WebResourceResponse packaged = bundledAsset(uri);
                 if (packaged != null) return packaged;
                 if ("https".equalsIgnoreCase(uri.getScheme()) && HOST.equalsIgnoreCase(uri.getHost())
                         && (APP_PATH + "somos-servos.html").equals(uri.getPath())) {
@@ -91,18 +91,6 @@ public class MainActivity extends Activity {
                         return new WebResourceResponse("text/plain", "UTF-8", 500, "Missing asset",
                                 java.util.Collections.emptyMap(), new ByteArrayInputStream(
                                 "Pagina local indisponivel.".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-                    }
-                }
-                if ("https".equalsIgnoreCase(uri.getScheme()) && HOST.equalsIgnoreCase(uri.getHost())) {
-                    String local = null, mime = "text/html";
-                    if ((APP_PATH + "biblioteca-servita.html").equals(uri.getPath())) local = "biblioteca-servita.html";
-                    if ((APP_PATH + "data/biblioteca-servita-catalogo.json").equals(uri.getPath())) {
-                        local = "data/biblioteca-servita-catalogo.json"; mime = "application/json";
-                    }
-                    if (local != null) {
-                        try { return new WebResourceResponse(mime, "UTF-8", getAssets().open("public/" + local)); }
-                        catch (IOException error) { return new WebResourceResponse("text/plain", "UTF-8", 500, "Missing asset",
-                            java.util.Collections.emptyMap(), new ByteArrayInputStream("Documento indisponivel.".getBytes(java.nio.charset.StandardCharsets.UTF_8))); }
                     }
                 }
                 return null;
@@ -178,22 +166,35 @@ public class MainActivity extends Activity {
         }
     }
 
-    private WebResourceResponse dailyAsset(Uri uri) {
+    private WebResourceResponse bundledAsset(Uri uri) {
         if (!"https".equals(uri.getScheme()) || !HOST.equals(uri.getHost())) return null;
         String path = uri.getPath();
-        String asset;
+        if (path == null || !path.startsWith(APP_PATH)) return null;
+        String asset = path.substring(APP_PATH.length());
         String mime;
-        if (APP_PATH.equals(path) || (APP_PATH + "index.html").equals(path)) {
-            asset = "index.html";
-            mime = "text/html";
-        } else if ((APP_PATH + "dados-locais/servita.json").equals(path)) {
-            asset = "servita.json";
-            mime = "application/json";
-        } else if ((APP_PATH + "dados-locais/aniversarios-provincia.json").equals(path)) {
-            asset = "data/aniversarios-provincia.json";
-            mime = "application/json";
-        } else {
-            return null;
+        switch (asset) {
+            case "":
+                asset = "index.html";
+                // fall through
+            case "index.html":
+            case "biblioteca-servita.html":
+            case "causas-beatos.html":
+            case "missas-proprias.html":
+                mime = "text/html";
+                break;
+            case "dados-locais/servita.json":
+                asset = "servita.json";
+                mime = "application/json";
+                break;
+            case "dados-locais/aniversarios-provincia.json":
+                asset = "data/aniversarios-provincia.json";
+                // fall through
+            case "santoral.json":
+            case "data/biblioteca-servita-catalogo.json":
+                mime = "application/json";
+                break;
+            default:
+                return null;
         }
         try {
             return new WebResourceResponse(mime, "UTF-8", getAssets().open("public/" + asset));

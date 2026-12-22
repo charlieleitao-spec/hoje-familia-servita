@@ -20,6 +20,8 @@ on:
       - "somos-servos.html"
       - "integracao-somos-servos/**"
       - "scripts/preparar-blog-android.py"
+      - "servitas.ics"
+      - "recursos/folha-servita-pacote.zip"
       - "causas-beatos.html"
       - "missas-proprias.html"
       - "servita.json"
@@ -35,7 +37,7 @@ on:
       - "favicon-64.png"
       - ".github/workflows/build-android.yml"
   push:
-    branches: [main, feat/somos-servos-gas-offline-20261022, feat/pdf-reader-offline, feature/abrir-celebracao-liturgia-osm]
+    branches: [main, feat/somos-servos-gas-offline-20261022, feat/pdf-reader-offline, feature/abrir-celebracao-liturgia-osm, release/familia-servita-2.9.39]
     paths:
       - "biblioteca-servita.html"
       - "data/biblioteca-servita-catalogo.json"
@@ -52,6 +54,8 @@ on:
       - "android-release.patch"
       - "familia-servita-android-icons.zip"
       - "index.html"
+      - "servitas.ics"
+      - "recursos/folha-servita-pacote.zip"
       - "causas-beatos.html"
       - "missas-proprias.html"
       - "servita.json"
@@ -68,8 +72,8 @@ on:
       - ".github/workflows/build-android.yml"
 
 env:
-  APP_VERSION: "2.9.38"
-  APP_VERSION_CODE: "319"
+  APP_VERSION: "2.9.39"
+  APP_VERSION_CODE: "320"
 
 permissions:
   contents: write
@@ -262,7 +266,9 @@ jobs:
 
       - name: Preparar nome público
         if: github.event_name != 'pull_request'
-        run: cp android/app/build/outputs/apk/release/app-release.apk "Familia-Servita-${APP_VERSION}.apk"
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "Familia-Servita-${APP_VERSION}.apk"
+          sha256sum "Familia-Servita-${APP_VERSION}.apk" > SHA256SUMS.txt
 
       - name: Verificar assinatura e compatibilidade do APK
         if: github.event_name != 'pull_request'
@@ -330,6 +336,7 @@ jobs:
             grep -Fxq 'PASS: 79 PDFs; 618 pages; original print bytes; zoom; Android printing; cancel and return.' pdf-android-validation.txt
             grep -Fxq 'PASS: PDF rotation retains page 44 and zoom 125% in landscape and portrait.' pdf-android-validation.txt
             grep -Fxq 'PASS: Fresh offline fallback opens Library links at pages 43, 25 and 131.' pdf-android-validation.txt
+            grep -Fxq 'PASS: Offline causes and proper Masses; online-only downloads marked.' pdf-android-validation.txt
 
       - name: Guardar evidências dos PDFs
         if: always() && github.event_name != 'pull_request'
@@ -350,7 +357,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Familia-Servita-${{ env.APP_VERSION }}-release
-          path: Familia-Servita-${{ env.APP_VERSION }}.apk
+          path: |
+            Familia-Servita-${{ env.APP_VERSION }}.apk
+            SHA256SUMS.txt
 
       - name: Preservar PDFs verificados para consulta web
         if: github.ref == 'refs/heads/main'
@@ -370,6 +379,9 @@ jobs:
           tag_name: android-v${{ env.APP_VERSION }}
           name: Família Servita ${{ env.APP_VERSION }} para Android
           body_path: docs/releases/${{ env.APP_VERSION }}.md
-          files: Familia-Servita-${{ env.APP_VERSION }}.apk
+          files: |
+            Familia-Servita-${{ env.APP_VERSION }}.apk
+            SHA256SUMS.txt
+          fail_on_unmatched_files: true
 
 

@@ -116,7 +116,19 @@ function render(){
 }
 document.getElementById('search').addEventListener('input',render);
 render();
-fetch(canonicalUrl,{cache:'no-store'}).catch(()=>fetch('./santoral.json')).then(r=>{if(!r.ok)return fetch('./santoral.json').then(local=>{if(!local.ok)throw new Error('santoral indisponível');return local.json()});return r.json()}).then(items=>{canonicalByDate=new Map(items.map(x=>[String(x.month).padStart(2,'0')+'-'+String(x.day).padStart(2,'0'),x]));try{localStorage.setItem('familiaServitaSantoralCache',JSON.stringify(items))}catch(e){}render()}).catch(()=>{});
+const localSantoral='./santoral.json?v=2.9.39';
+async function loadSantoral(){
+ if(!navigator.userAgent.includes('FamiliaServitaAndroid')&&navigator.onLine){
+  try{
+   const remote=await fetch(canonicalUrl,{cache:'no-store'});
+   if(remote.ok)return await remote.json();
+  }catch(e){}
+ }
+ const local=await fetch(localSantoral);
+ if(!local.ok)throw new Error('Santoral indisponível');
+ return local.json();
+}
+loadSantoral().then(items=>{canonicalByDate=new Map(items.map(x=>[String(x.month).padStart(2,'0')+'-'+String(x.day).padStart(2,'0'),x]));try{localStorage.setItem('familiaServitaSantoralCache',JSON.stringify(items))}catch(e){}render()}).catch(()=>{});
 </script>
 </body>
 </html>
